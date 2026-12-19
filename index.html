@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PUG Server Selection Calculator (Uncapped Roster Mode)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+            },
+            colors: {
+              slate: {
+                850: "#151e32",
+                925: "#0b1120",
+                950: "#070b14",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #070b14;
+        color: #f1f5f9;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .player-card {
+        transition:
+          transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .player-card:active {
+        transform: scale(0.97);
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200 pb-16"
+  >
+    <!-- Sticky Top Navigation Bar -->
+    <header
+      class="border-b border-slate-800/80 bg-slate-925/85 backdrop-blur-md sticky top-0 z-30"
+    >
+      <div
+        class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3"
+      >
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0"
+          >
+            <svg
+              class="w-5 h-5 text-white"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1
+                class="text-base sm:text-lg font-bold tracking-tight text-white"
+              >
+                CTF PUG Server Calculator
+              </h1>
+              <span
+                class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/35"
+              >
+                Uncapped Pool Mode
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              All Pickable Players &bull; USE Server (USE) vs. UK Server
+              (London)
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Live Available Counter + Pool Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Available Pool Counter & 4v4 Readiness Pill -->
+          <div
+            id="pool-counter-badge"
+            class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900/90 flex items-center gap-2 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <span
+              id="counter-dot"
+              class="w-2.5 h-2.5 rounded-full bg-slate-500"
+            ></span>
+            <span id="available-count-label" class="text-slate-200"
+              >0 Selected</span
+            >
+            <span
+              id="ready-4v4-pill"
+              class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700/80"
+            >
+              Need 8 for 4v4
+            </span>
+          </div>
+
+          <!-- Select All Button -->
+          <button
+            id="select-all-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+          >
+            Select All (24)
+          </button>
+
+          <!-- Clear All Button -->
+          <button
+            id="clear-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-rose-950/50 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <!-- Top Scoreboard & Mode Switcher Card -->
+      <section
+        class="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-925 p-5 sm:p-6 shadow-2xl"
+      >
+        <!-- Mode Switcher Bar -->
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-slate-800/80"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="text-xs font-semibold uppercase tracking-wider text-slate-400"
+              >Weighting Mode:</span
+            >
+            <div
+              class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800"
+              role="group"
+              aria-label="Weighting Mode"
+            >
+              <button
+                id="mode-ssp-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow"
+              >
+                2.0x Outlier SSP (Default)
+              </button>
+              <button
+                id="mode-raw-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-400 hover:text-white"
+              >
+                1.0x Raw Headcount Only
+              </button>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Quick Summary Pill -->
+          <div
+            id="dual-summary-pill"
+            class="text-xs font-mono text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2"
+          >
+            Americas: 0 players (0.0 SSP) vs. Europe: 0 players (0.0 SSP)
+          </div>
+        </div>
+
+        <!-- 3-Column Scoreboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Left: Americas (NA / SA) Card -->
+          <div
+            class="lg:col-span-3 rounded-xl border border-sky-500/30 bg-sky-950/20 p-4 text-center flex flex-col justify-center"
+          >
+            <div
+              class="text-xs font-bold uppercase tracking-wider text-sky-400"
+            >
+              Americas (NA / SA)
+            </div>
+            <div
+              id="na-primary-metric"
+              class="mt-1.5 text-3xl sm:text-4xl font-extrabold font-mono text-white"
+            >
+              0.0
+            </div>
+            <div
+              id="na-primary-unit"
+              class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/80 mt-0.5"
+            >
+              Weighted SSP
+            </div>
+            <div
+              class="mt-2.5 pt-2 border-t border-sky-500/20 text-xs text-slate-300 flex items-center justify-center gap-2"
+            >
+              <span
+                id="na-secondary-metric"
+                class="font-mono font-semibold text-sky-200"
+                >0 players</span
+              >
+              <span class="text-slate-600">&bull;</span>
+              <span class="text-slate-400">USE Server (USE)</span>
+            </div>
+          </div>
+
+          <!-- Center: Recommended Server & Tug-of-War Bar -->
+          <div
+            class="lg:col-span-6 flex flex-col items-center text-center px-2"
+          >
+            <span
+              id="decision-kicker"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700"
+            >
+              Select available players below
+            </span>
+
+            <h2
+              id="winning-server"
+              class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
+            >
+              Select available players below
+            </h2>
+
+            <p
+              id="decision-reason"
+              class="mt-1.5 text-sm text-slate-400 max-w-md"
+            >
+              Toggle any number of pickable players across the roster. Ties go
+              to <span class="text-sky-300 font-medium">USE Server (USE)</span>.
+            </p>
+
+            <!-- Tug-of-war Progress Bar -->
+            <div class="w-full max-w-md mt-4">
+              <div
+                class="flex justify-between text-[11px] font-mono text-slate-400 mb-1"
+              >
+                <span id="bar-left-label" class="text-sky-400"
+                  >Americas: 50%</span
+                >
+                <span id="bar-right-label" class="text-emerald-400"
+                  >Europe: 50%</span
+                >
+              </div>
+              <div
+                class="h-3 w-full rounded-full bg-slate-800 overflow-hidden flex p-0.5 border border-slate-700/70"
+              >
+                <div
+                  id="na-bar"
+                  class="h-full bg-gradient-to-r from-sky-500 to-cyan-400 rounded-l-full transition-all duration-300"
+                  style="width: 50%"
+                ></div>
+                <div
+                  id="eu-bar"
+                  class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-r-full transition-all duration-300"
+                  style="width: 50%"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Copy Discord Summary Action -->
+            <div
+              class="mt-4 flex flex-wrap items-center justify-center gap-2.5"
+            >
+              <button
+                id="copy-discord-btn"
+                type="button"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all cursor-pointer"
+              >
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>Copy Discord Summary</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Europe (EU) Card -->
+          <div
+            class="lg:col-span-3 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 text-center flex flex-col justify-center"
+          >
+            <div
+              class="text-xs font-bold uppercase tracking-wider text-emerald-400"
+            >
+              Europe (EU)
+            </div>
+            <div
+              id="eu-primary-metric"
+              class="mt-1.5 text-3xl sm:text-4xl font-extrabold font-mono text-white"
+            >
+              0.0
+            </div>
+            <div
+              id="eu-primary-unit"
+              class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/80 mt-0.5"
+            >
+              Weighted SSP
+            </div>
+            <div
+              class="mt-2.5 pt-2 border-t border-emerald-500/20 text-xs text-slate-300 flex items-center justify-center gap-2"
+            >
+              <span
+                id="eu-secondary-metric"
+                class="font-mono font-semibold text-emerald-200"
+                >0 players</span
+              >
+              <span class="text-slate-600">&bull;</span>
+              <span class="text-slate-400">UK Server</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Player Chips Breakdown -->
+        <div
+          id="active-lineup-chips"
+          class="hidden mt-5 pt-4 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-2 gap-3 text-left"
+        >
+          <div
+            class="rounded-xl bg-slate-950/65 border border-slate-800/90 p-3"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span
+                class="text-[11px] font-bold uppercase tracking-wider text-sky-400"
+                >Available Americas Pool</span
+              >
+              <span
+                id="na-chip-header-stat"
+                class="text-[11px] font-mono text-slate-400"
+                >0 players &bull; 0.0 SSP</span
+              >
+            </div>
+            <div
+              id="na-selected-chips"
+              class="flex flex-wrap gap-1.5 min-h-[24px]"
+            ></div>
+          </div>
+
+          <div
+            class="rounded-xl bg-slate-950/65 border border-slate-800/90 p-3"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span
+                class="text-[11px] font-bold uppercase tracking-wider text-emerald-400"
+                >Available Europe Pool</span
+              >
+              <span
+                id="eu-chip-header-stat"
+                class="text-[11px] font-mono text-slate-400"
+                >0 players &bull; 0.0 SSP</span
+              >
+            </div>
+            <div
+              id="eu-selected-chips"
+              class="flex flex-wrap gap-1.5 min-h-[24px]"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Uncapped Roster Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Column 1: Americas (North America + South America) -->
+        <section
+          class="rounded-2xl border border-slate-800 bg-slate-925/90 p-5 flex flex-col justify-between"
+        >
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                <h3 class="text-base font-bold text-white">
+                  Americas (NA &amp; SA)
+                </h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-400"
+                  >USW / BR = 2.0 &bull; USC/USE = 1.0</span
+                >
+                <button
+                  id="toggle-americas-btn"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-colors cursor-pointer"
+                >
+                  Toggle All
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="americas-roster-grid"
+              class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+            >
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- Column 2: Europe -->
+        <section
+          class="rounded-2xl border border-slate-800 bg-slate-925/90 p-5 flex flex-col justify-between"
+        >
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h3 class="text-base font-bold text-white">Europe (EU)</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-400"
+                  >EUE = 2.0 &bull; EUW = 1.0</span
+                >
+                <button
+                  id="toggle-eu-btn"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors cursor-pointer"
+                >
+                  Toggle All
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="eu-roster-grid"
+              class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+            >
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Compact Rules Reference Footer -->
+      <section
+        class="rounded-2xl border border-slate-800/70 bg-slate-925/50 p-4 sm:p-5 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div>
+          <span class="font-semibold text-slate-200">Uncapped Pool Rules:</span>
+          No 8-player cap—select every available/pickable player on the server.
+          Outliers (<span class="text-sky-300">Cydonis, LG, Teh, Ski</span>
+          &amp; <span class="text-emerald-300">Ent</span>) count as
+          <span class="font-mono text-slate-200">2.0 SSP</span> in weighted
+          mode, or switch to
+          <span class="text-slate-200">1.0x Raw Headcount</span> anytime.
+        </div>
+        <div class="shrink-0 font-medium text-slate-300">
+          EU &gt; Americas &rarr;
+          <span class="text-emerald-300">UK Server</span> &nbsp;|&nbsp; Americas
+          &ge; EU &rarr; <span class="text-sky-300">USE Server</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200"
+    >
+      <div
+        class="rounded-xl bg-slate-800 border border-slate-700 text-white px-4 py-2.5 text-sm font-medium shadow-2xl flex items-center gap-2"
+      >
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-message">Copied to clipboard!</span>
+      </div>
+    </div>
+
+    <script>
+      /**
+       * Full active PUG roster (24 players total: 11 Americas, 13 Europe).
+       * Never capped—any subset from 0 to 24 players can be toggled simultaneously.
+       */
+      const ROSTER = [
+        // Americas (North America + South America -> USE Server USE)
+        {
+          id: "cydonis",
+          name: "Cydonis",
+          side: "AMERICAS",
+          tag: "USW",
+          weight: 2.0,
+        },
+        { id: "lg", name: "LG", side: "AMERICAS", tag: "USW", weight: 2.0 },
+        { id: "teh", name: "Teh", side: "AMERICAS", tag: "USW", weight: 2.0 },
+        { id: "ski", name: "Ski", side: "AMERICAS", tag: "BR", weight: 2.0 },
+        {
+          id: "dynasty",
+          name: "Dynasty",
+          side: "AMERICAS",
+          tag: "USC/USE",
+          weight: 1.0,
+        },
+        {
+          id: "speedy",
+          name: "Speedy",
+          side: "AMERICAS",
+          tag: "USC/USE",
+          weight: 1.0,
+        },
+        {
+          id: "xen",
+          name: "Xen",
+          side: "AMERICAS",
+          tag: "USC/USE",
+          weight: 1.0,
+        },
+        {
+          id: "jawa",
+          name: "Jawa",
+          side: "AMERICAS",
+          tag: "USC/USE",
+          weight: 1.0,
+        },
+        {
+          id: "ceasar",
+          name: "Ceasar",
+          side: "AMERICAS",
+          tag: "USE",
+          weight: 1.0,
+        },
+        { id: "fm", name: "Fm", side: "AMERICAS", tag: "USE", weight: 1.0 },
+        { id: "flor", name: "Flor", side: "AMERICAS", tag: "USE", weight: 1.0 },
+
+        // Europe (EU East + EU West -> UK Server London)
+        { id: "ent", name: "Ent", side: "EU", tag: "EUE", weight: 2.0 },
+        { id: "enab", name: "Enab", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "alpha", name: "Alpha", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "s3", name: "S3", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "jonny", name: "Jonny", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "ramses", name: "Ramses", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "sylar", name: "Sylar", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "endy", name: "Endy", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "robi", name: "Robi", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "seeker", name: "Seeker", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "fp", name: "FP", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "hannah", name: "Hannah", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "max", name: "Max", side: "EU", tag: "EUW", weight: 1.0 },
+        { id: "delta", name: "Delta", side: "EU", tag: "EUW", weight: 1.0 },
+      ];
+
+      // Application State
+      let selectedIds = new Set();
+      let weightingMode = "SSP"; // 'SSP' (2.0x outliers) or 'RAW' (1.0x raw headcount only)
+
+      // DOM References
+      const americasGrid = document.getElementById("americas-roster-grid");
+      const euGrid = document.getElementById("eu-roster-grid");
+
+      const poolCounterBadge = document.getElementById("pool-counter-badge");
+      const counterDot = document.getElementById("counter-dot");
+      const availableCountLabel = document.getElementById(
+        "available-count-label",
+      );
+      const ready4v4Pill = document.getElementById("ready-4v4-pill");
+
+      const modeSspBtn = document.getElementById("mode-ssp-btn");
+      const modeRawBtn = document.getElementById("mode-raw-btn");
+      const dualSummaryPill = document.getElementById("dual-summary-pill");
+
+      const naPrimaryMetric = document.getElementById("na-primary-metric");
+      const naPrimaryUnit = document.getElementById("na-primary-unit");
+      const naSecondaryMetric = document.getElementById("na-secondary-metric");
+
+      const euPrimaryMetric = document.getElementById("eu-primary-metric");
+      const euPrimaryUnit = document.getElementById("eu-primary-unit");
+      const euSecondaryMetric = document.getElementById("eu-secondary-metric");
+
+      const decisionKicker = document.getElementById("decision-kicker");
+      const winningServer = document.getElementById("winning-server");
+      const decisionReason = document.getElementById("decision-reason");
+
+      const barLeftLabel = document.getElementById("bar-left-label");
+      const barRightLabel = document.getElementById("bar-right-label");
+      const naBar = document.getElementById("na-bar");
+      const euBar = document.getElementById("eu-bar");
+
+      const activeLineupChips = document.getElementById("active-lineup-chips");
+      const naChipHeaderStat = document.getElementById("na-chip-header-stat");
+      const euChipHeaderStat = document.getElementById("eu-chip-header-stat");
+      const naSelectedChips = document.getElementById("na-selected-chips");
+      const euSelectedChips = document.getElementById("eu-selected-chips");
+
+      /**
+       * Format SSP values cleanly (e.g., 4 -> "4.0")
+       */
+      function formatSSP(val) {
+        return Number.isInteger(val) ? val.toFixed(1) : val.toString();
+      }
+
+      /**
+       * Get effective weight for a player based on active mode
+       */
+      function getEffectiveWeight(player) {
+        return weightingMode === "SSP" ? player.weight : 1.0;
+      }
+
+      /**
+       * Create an interactive player card (never disabled or capped)
+       */
+      function createPlayerCard(player) {
+        const isSelected = selectedIds.has(player.id);
+        const effectiveWeight = getEffectiveWeight(player);
+        const isOutlier = effectiveWeight > 1.0;
+        const isAmericas = player.side === "AMERICAS";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.playerId = player.id;
+
+        const activeClasses = isAmericas
+          ? "bg-sky-500/20 border-sky-400 text-white shadow-md shadow-sky-500/10"
+          : "bg-emerald-500/20 border-emerald-400 text-white shadow-md shadow-emerald-500/10";
+
+        const inactiveClasses =
+          "bg-slate-900/90 border-slate-800 hover:border-slate-700 hover:bg-slate-850 text-slate-200";
+
+        btn.className = `player-card relative flex flex-col items-start justify-between p-3 rounded-xl border text-left select-none cursor-pointer ${
+          isSelected ? activeClasses : inactiveClasses
+        }`;
+
+        const badgeColor = isOutlier
+          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+          : "bg-slate-800 text-slate-400 border-slate-700/80";
+
+        const weightText =
+          weightingMode === "SSP" ? `${formatSSP(effectiveWeight)} SSP` : "1.0";
+
+        btn.innerHTML = `
+        <div class="w-full flex items-center justify-between gap-1.5">
+          <span class="font-semibold text-sm truncate">${player.name}</span>
+          <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${badgeColor}">
+            ${weightText}
+          </span>
+        </div>
+        <div class="mt-1.5 w-full flex items-center justify-between text-[11px] ${isSelected ? "text-slate-200" : "text-slate-500"}">
+          <span>${player.tag}</span>
+          ${isSelected ? `<span class="font-bold tracking-wide ${isAmericas ? "text-sky-300" : "text-emerald-300"}">PICKABLE</span>` : ""}
+        </div>
+      `;
+
+        btn.addEventListener("click", () => {
+          if (selectedIds.has(player.id)) {
+            selectedIds.delete(player.id);
+          } else {
+            selectedIds.add(player.id);
+          }
+          renderAll();
+        });
+
+        return btn;
+      }
+
+      /**
+       * Render all roster cards across Americas and Europe
+       */
+      function renderRoster() {
+        americasGrid.innerHTML = "";
+        euGrid.innerHTML = "";
+
+        ROSTER.forEach((player) => {
+          const card = createPlayerCard(player);
+          if (player.side === "AMERICAS") {
+            americasGrid.appendChild(card);
+          } else {
+            euGrid.appendChild(card);
+          }
+        });
+      }
+
+      /**
+       * Compute both SSP weighted totals and raw player headcounts
+       */
+      function calculatePoolState() {
+        const selectedPlayers = ROSTER.filter((p) => selectedIds.has(p.id));
+
+        let naSSP = 0;
+        let euSSP = 0;
+        const naList = [];
+        const euList = [];
+
+        selectedPlayers.forEach((p) => {
+          if (p.side === "AMERICAS") {
+            naSSP += p.weight;
+            naList.push(p);
+          } else {
+            euSSP += p.weight;
+            euList.push(p);
+          }
+        });
+
+        const naRaw = naList.length;
+        const euRaw = euList.length;
+        const totalCount = selectedPlayers.length;
+
+        // Active comparison scores depend on selected weighting mode
+        const naActiveScore = weightingMode === "SSP" ? naSSP : naRaw;
+        const euActiveScore = weightingMode === "SSP" ? euSSP : euRaw;
+
+        const euWins = euActiveScore > naActiveScore;
+        const isTie = naActiveScore === euActiveScore;
+        const server = euWins ? "UK Server (London)" : "USE Server (USE)";
+
+        return {
+          totalCount,
+          naList,
+          euList,
+          naRaw,
+          euRaw,
+          naSSP,
+          euSSP,
+          naActiveScore,
+          euActiveScore,
+          euWins,
+          isTie,
+          server,
+        };
+      }
+
+      /**
+       * Render removable chips for all currently available players
+       */
+      function renderSelectedChips(state) {
+        if (state.totalCount === 0) {
+          activeLineupChips.classList.add("hidden");
+          return;
+        }
+
+        activeLineupChips.classList.remove("hidden");
+        naSelectedChips.innerHTML = "";
+        euSelectedChips.innerHTML = "";
+
+        naChipHeaderStat.textContent = `${state.naRaw} ${state.naRaw === 1 ? "player" : "players"} • ${formatSSP(state.naSSP)} SSP`;
+        euChipHeaderStat.textContent = `${state.euRaw} ${state.euRaw === 1 ? "player" : "players"} • ${formatSSP(state.euSSP)} SSP`;
+
+        const createChip = (player, isAmericas) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.title = `Remove ${player.name}`;
+          chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            isAmericas
+              ? "bg-sky-500/15 border-sky-500/35 text-sky-200 hover:bg-sky-500/25"
+              : "bg-emerald-500/15 border-emerald-500/35 text-emerald-200 hover:bg-emerald-500/25"
+          }`;
+
+          const weightNote =
+            weightingMode === "SSP" ? `(${formatSSP(player.weight)})` : "(1.0)";
+          chip.innerHTML = `
+          <span>${player.name}</span>
+          <span class="font-mono text-[10px] opacity-80">${weightNote}</span>
+          <span class="text-slate-400 hover:text-white ml-0.5">&times;</span>
+        `;
+
+          chip.addEventListener("click", () => {
+            selectedIds.delete(player.id);
+            renderAll();
+          });
+          return chip;
+        };
+
+        if (state.naList.length === 0) {
+          naSelectedChips.innerHTML =
+            '<span class="text-xs text-slate-600 italic">No Americas players available</span>';
+        } else {
+          state.naList.forEach((p) =>
+            naSelectedChips.appendChild(createChip(p, true)),
+          );
+        }
+
+        if (state.euList.length === 0) {
+          euSelectedChips.innerHTML =
+            '<span class="text-xs text-slate-600 italic">No Europe players available</span>';
+        } else {
+          state.euList.forEach((p) =>
+            euSelectedChips.appendChild(createChip(p, false)),
+          );
+        }
+      }
+
+      /**
+       * Update scoreboard, mode buttons, counters, and server decision banner
+       */
+      function updateScoreboard() {
+        const state = calculatePoolState();
+
+        // 1. Update Mode Switcher styling
+        if (weightingMode === "SSP") {
+          modeSspBtn.className =
+            "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow";
+          modeRawBtn.className =
+            "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-400 hover:text-white";
+        } else {
+          modeRawBtn.className =
+            "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow";
+          modeSspBtn.className =
+            "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-400 hover:text-white";
+        }
+
+        // 2. Update Top Pool Counter & 4v4 Readiness Badge
+        availableCountLabel.textContent =
+          state.totalCount === 0
+            ? "0 Selected"
+            : `${state.totalCount} Available ${state.totalCount === 1 ? "Player" : "Players"}`;
+
+        if (state.totalCount >= 8) {
+          poolCounterBadge.className =
+            "px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-950/35 text-emerald-200 flex items-center gap-2 text-xs sm:text-sm font-semibold transition-colors";
+          counterDot.className =
+            "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+          ready4v4Pill.className =
+            "hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35";
+          ready4v4Pill.textContent = "4v4 Ready (8+)";
+        } else if (state.totalCount > 0) {
+          poolCounterBadge.className =
+            "px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-950/30 text-amber-200 flex items-center gap-2 text-xs sm:text-sm font-semibold transition-colors";
+          counterDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+          ready4v4Pill.className =
+            "hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+          ready4v4Pill.textContent = `${8 - state.totalCount} more for 4v4`;
+        } else {
+          poolCounterBadge.className =
+            "px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 flex items-center gap-2 text-xs sm:text-sm font-semibold transition-colors";
+          counterDot.className = "w-2.5 h-2.5 rounded-full bg-slate-500";
+          ready4v4Pill.className =
+            "hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700/80";
+          ready4v4Pill.textContent = "Need 8 for 4v4";
+        }
+
+        // 3. Dual Comparison Pill (always shows both raw headcount & weighted SSP)
+        dualSummaryPill.textContent = `Americas: ${state.naRaw} ${state.naRaw === 1 ? "player" : "players"} (${formatSSP(state.naSSP)} SSP) vs. Europe: ${state.euRaw} ${state.euRaw === 1 ? "player" : "players"} (${formatSSP(state.euSSP)} SSP)`;
+
+        // 4. Primary & Secondary Metrics on Side Cards
+        if (weightingMode === "SSP") {
+          naPrimaryMetric.textContent = formatSSP(state.naSSP);
+          naPrimaryUnit.textContent = "Weighted SSP";
+          naSecondaryMetric.textContent = `${state.naRaw} ${state.naRaw === 1 ? "player" : "players"}`;
+
+          euPrimaryMetric.textContent = formatSSP(state.euSSP);
+          euPrimaryUnit.textContent = "Weighted SSP";
+          euSecondaryMetric.textContent = `${state.euRaw} ${state.euRaw === 1 ? "player" : "players"}`;
+        } else {
+          naPrimaryMetric.textContent = state.naRaw;
+          naPrimaryUnit.textContent = "Raw Headcount";
+          naSecondaryMetric.textContent = `${formatSSP(state.naSSP)} SSP`;
+
+          euPrimaryMetric.textContent = state.euRaw;
+          euPrimaryUnit.textContent = "Raw Headcount";
+          euSecondaryMetric.textContent = `${formatSSP(state.euSSP)} SSP`;
+        }
+
+        // 5. Tug-of-war Bar
+        const combinedScore = state.naActiveScore + state.euActiveScore;
+        if (combinedScore === 0) {
+          naBar.style.width = "50%";
+          euBar.style.width = "50%";
+          barLeftLabel.textContent = "Americas: 50%";
+          barRightLabel.textContent = "Europe: 50%";
+        } else {
+          const naPct = Math.round((state.naActiveScore / combinedScore) * 100);
+          const euPct = 100 - naPct;
+          naBar.style.width = `${(state.naActiveScore / combinedScore) * 100}%`;
+          euBar.style.width = `${(state.euActiveScore / combinedScore) * 100}%`;
+          barLeftLabel.textContent = `Americas: ${naPct}%`;
+          barRightLabel.textContent = `Europe: ${euPct}%`;
+        }
+
+        // 6. Center Decision Banner
+        const unitLabel = weightingMode === "SSP" ? "SSP" : "players";
+        const formatScore = (val) =>
+          weightingMode === "SSP" ? formatSSP(val) : val.toString();
+
+        if (state.totalCount === 0) {
+          decisionKicker.textContent = "Idle • No Players Selected";
+          decisionKicker.className =
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700";
+          winningServer.textContent = "Select available players below";
+          winningServer.className =
+            "mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-200";
+          decisionReason.innerHTML =
+            'Toggle any number of pickable players across the roster. Ties go to <span class="text-sky-300 font-medium">USE Server (USE)</span>.';
+        } else if (state.euWins) {
+          const diff = formatScore(state.euActiveScore - state.naActiveScore);
+          decisionKicker.textContent = `Europe Leads by +${diff} ${unitLabel}`;
+          decisionKicker.className =
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          winningServer.textContent = "UK Server (London)";
+          winningServer.className =
+            "mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-300";
+          decisionReason.innerHTML = `UK Server wins <span class="font-mono text-white">${formatScore(state.euActiveScore)}</span> to <span class="font-mono text-white">${formatScore(state.naActiveScore)}</span> ${unitLabel} (${state.euRaw} EU vs. ${state.naRaw} Americas).`;
+        } else if (state.isTie) {
+          decisionKicker.textContent = `Tied at ${formatScore(state.naActiveScore)} ${unitLabel}`;
+          decisionKicker.className =
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40";
+          winningServer.textContent = "USE Server (USE)";
+          winningServer.className =
+            "mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-sky-300";
+          decisionReason.innerHTML = `Tied at <span class="font-mono text-white">${formatScore(state.naActiveScore)}</span> — <span class="text-sky-300 font-semibold">USE tie-breaker</span> applies (${state.naRaw} Americas vs. ${state.euRaw} EU).`;
+        } else {
+          const diff = formatScore(state.naActiveScore - state.euActiveScore);
+          decisionKicker.textContent = `Americas Leads by +${diff} ${unitLabel}`;
+          decisionKicker.className =
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40";
+          winningServer.textContent = "USE Server (USE)";
+          winningServer.className =
+            "mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-sky-300";
+          decisionReason.innerHTML = `USE Server wins <span class="font-mono text-white">${formatScore(state.naActiveScore)}</span> to <span class="font-mono text-white">${formatScore(state.euActiveScore)}</span> ${unitLabel} (${state.naRaw} Americas vs. ${state.euRaw} EU).`;
+        }
+
+        // 7. Update Selected Player Chips
+        renderSelectedChips(state);
+      }
+
+      function renderAll() {
+        renderRoster();
+        updateScoreboard();
+      }
+
+      /**
+       * Show brief toast confirmation
+       */
+      let toastTimeout;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        const toastMsg = document.getElementById("toast-message");
+        toastMsg.textContent = msg;
+        toast.classList.remove("opacity-0", "translate-y-2");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add("opacity-0", "translate-y-2");
+        }, 2400);
+      }
+
+      // Weighting Mode Toggles
+      modeSspBtn.addEventListener("click", () => {
+        weightingMode = "SSP";
+        renderAll();
+      });
+
+      modeRawBtn.addEventListener("click", () => {
+        weightingMode = "RAW";
+        renderAll();
+      });
+
+      // Select All 24 Players
+      document
+        .getElementById("select-all-btn")
+        .addEventListener("click", () => {
+          ROSTER.forEach((p) => selectedIds.add(p.id));
+          renderAll();
+          showToast("Selected all 24 roster players.");
+        });
+
+      // Clear All Selected Players
+      document.getElementById("clear-btn").addEventListener("click", () => {
+        selectedIds.clear();
+        renderAll();
+        showToast("Selection cleared.");
+      });
+
+      // Toggle All Americas Players
+      document
+        .getElementById("toggle-americas-btn")
+        .addEventListener("click", () => {
+          const americasPlayers = ROSTER.filter((p) => p.side === "AMERICAS");
+          const allSelected = americasPlayers.every((p) =>
+            selectedIds.has(p.id),
+          );
+          americasPlayers.forEach((p) => {
+            if (allSelected) selectedIds.delete(p.id);
+            else selectedIds.add(p.id);
+          });
+          renderAll();
+        });
+
+      // Toggle All Europe Players
+      document.getElementById("toggle-eu-btn").addEventListener("click", () => {
+        const euPlayers = ROSTER.filter((p) => p.side === "EU");
+        const allSelected = euPlayers.every((p) => selectedIds.has(p.id));
+        euPlayers.forEach((p) => {
+          if (allSelected) selectedIds.delete(p.id);
+          else selectedIds.add(p.id);
+        });
+        renderAll();
+      });
+
+      // One-Click Copy Discord Summary
+      document
+        .getElementById("copy-discord-btn")
+        .addEventListener("click", () => {
+          const state = calculatePoolState();
+
+          const formatNames = (list) => {
+            if (list.length === 0) return "None";
+            return list
+              .map((p) =>
+                weightingMode === "SSP" && p.weight > 1
+                  ? `${p.name} (${formatSSP(p.weight)})`
+                  : p.name,
+              )
+              .join(", ");
+          };
+
+          const modeTag =
+            weightingMode === "SSP" ? "2.0x Outlier SSP" : "1.0x Raw Headcount";
+          const tieNote =
+            state.isTie && state.totalCount > 0
+              ? " *(Tie-breaker → USE Server)*"
+              : "";
+
+          const summaryLines = [
+            `**PUG Server Selection (${state.totalCount} Available Players • ${modeTag}):** **${state.server}**${tieNote}`,
+            `• **Americas:** ${state.naRaw} ${state.naRaw === 1 ? "player" : "players"} (**${formatSSP(state.naSSP)} SSP**) — ${formatNames(state.naList)}`,
+            `• **Europe:** ${state.euRaw} ${state.euRaw === 1 ? "player" : "players"} (**${formatSSP(state.euSSP)} SSP**) — ${formatNames(state.euList)}`,
+          ];
+
+          const textToCopy = summaryLines.join("\n");
+
+          const tempTextArea = document.createElement("textarea");
+          tempTextArea.value = textToCopy;
+          tempTextArea.style.position = "fixed";
+          tempTextArea.style.left = "-9999px";
+          document.body.appendChild(tempTextArea);
+          tempTextArea.select();
+
+          try {
+            document.execCommand("copy");
+            showToast("Copied Discord summary to clipboard!");
+          } catch (err) {
+            showToast("Could not copy automatically.");
+          } finally {
+            document.body.removeChild(tempTextArea);
+          }
+        });
+
+      // Initial Render
+      renderAll();
+    </script>
+  </body>
+</html>
